@@ -1,34 +1,51 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
+import { supabase } from './lib/supabase'
+
+type Question = {
+  id: number
+  question_number: number
+  question_text: string
+}
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [questions, setQuestions] = useState<Question[]>([])
+  const [message, setMessage] = useState('Connecting to Supabase...')
+
+  useEffect(() => {
+    loadQuestions()
+  }, [])
+
+  async function loadQuestions() {
+    const { data, error } = await supabase
+      .from('questions')
+      .select('id, question_number, question_text')
+      .eq('is_active', true)
+      .order('question_number')
+
+    if (error) {
+      console.error(error)
+      setMessage(`Connection error: ${error.message}`)
+      return
+    }
+
+    setQuestions(data ?? [])
+    setMessage(`Connected. ${data?.length ?? 0} questions found.`)
+  }
 
   return (
-    <>
-      <div>
-        <a href="https://vitejs.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
+    <main style={{ padding: '32px', fontFamily: 'Arial' }}>
+      <h1>Quality Week Speed Challenge</h1>
+
+      <p>{message}</p>
+
+      <ol>
+        {questions.map((question) => (
+          <li key={question.id}>
+            {question.question_text}
+          </li>
+        ))}
+      </ol>
+    </main>
   )
 }
 
